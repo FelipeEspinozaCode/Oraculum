@@ -1,6 +1,6 @@
-﻿import pytest
+﻿from oraculum import InterpretationDepth
 from services.engines.numerology_engine import NumerologyEngine
-from oraculum import InterpretationDepth
+
 
 def test_gematria_calculation():
     engine = NumerologyEngine()

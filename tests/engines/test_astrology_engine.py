@@ -1,7 +1,7 @@
-﻿import pytest
-from oraculum import OracleDomain, InterpretationDepth
+﻿from oraculum import InterpretationDepth, OracleDomain
 from services.engines.astrology_engine import AstrologyEngine
 from services.results.semantic import SemanticResult
+
 
 def test_astrology_engine_returns_semantic_result():
     engine = AstrologyEngine()

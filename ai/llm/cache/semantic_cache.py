@@ -1,6 +1,7 @@
 import hashlib
 import json
 from typing import Optional
+
 from ai.llm.observability.telemetry import AITelemetry
 
 
@@ -35,6 +36,13 @@ class SemanticCache:
 
         return value
 
-    def set(self, domain: str, depth: str, symbols: list[str], themes: list[str], value: str) -> None:
+    def set(
+        self,
+        domain: str,
+        depth: str,
+        symbols: list[str],
+        themes: list[str],
+        value: str,
+    ) -> None:
         key = self._build_key(domain, depth, symbols, themes)
         self._store[key] = value

@@ -1,9 +1,13 @@
 ﻿from __future__ import annotations
+
 from datetime import datetime, timezone
 from typing import Optional
-from pydantic import BaseModel, Field, ConfigDict
-from oraculum import OracleDomain, InterpretationDepth
+
+from pydantic import BaseModel, ConfigDict, Field
+
+from oraculum import InterpretationDepth, OracleDomain
 from services.results.semantic import SemanticResult
+
 
 class OracleInterpretation(BaseModel):
     model_config = ConfigDict(from_attributes=True, use_enum_values=True)

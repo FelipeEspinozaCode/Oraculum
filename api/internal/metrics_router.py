@@ -1,27 +1,46 @@
-from fastapi import APIRouter, Depends, HTTPException, status
-from services.observability.snapshots import build_metrics_snapshot
-from app.dependencies.auth import get_current_user_optional
+from fastapi import APIRouter, Depends
+from sqlalchemy.orm import Session
 
-router = APIRouter(prefix="/internal", tags=["Internal Monitoring"])
+from ai.llm.observability.metrics import MetricsCollector
+from api.auth.security import get_current_user
+from infrastructure.db.database import get_db
+from infrastructure.db.models.metrics_model import MetricsModel
+
+router = APIRouter(prefix="/internal", tags=["Interno"])
 
 
 @router.get("/metrics")
-def get_metrics(user=Depends(get_current_user_optional)):
+def get_metrics(
+    db: Session = Depends(get_db),
+    current_user: str = Depends(get_current_user),
+):
     """
-    Endpoint interno de monitoreo del sistema IA.
+    Snapshot de métricas del proceso + últimas muestras persistidas.
 
-    Protegido opcionalmente por autenticación.
-    Puede ser reforzado luego con roles (admin/devops).
+    Nota: cualquier usuario autenticado puede consultarlo. Cuando existan roles,
+    restringir a admin/devops.
     """
-
-    # Si en el futuro quieres hacerlo SOLO admin:
-    # if not user or user.role != "admin":
-    #     raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Forbidden")
-
-    snapshot = build_metrics_snapshot()
+    snapshot = MetricsCollector.instance().get_snapshot()
+    recent = (
+        db.query(MetricsModel)
+        .order_by(MetricsModel.timestamp.desc())
+        .limit(20)
+        .all()
+    )
 
     return {
         "status": "ok",
         "service": "oraculum-ai-core",
-        "metrics": snapshot
+        "requested_by": current_user,
+        "metrics": snapshot,
+        "recent": [
+            {
+                "timestamp": item.timestamp,
+                "cpu_usage": item.cpu_usage,
+                "ram_usage": item.ram_usage,
+                "active_requests": item.active_requests,
+                "error_count": item.error_count,
+            }
+            for item in recent
+        ],
     }

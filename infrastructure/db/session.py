@@ -1,8 +1,8 @@
-from sqlalchemy import create_engine
-from sqlalchemy.orm import sessionmaker
+"""
+Compatibilidad: la única fuente de verdad de la base de datos es
+`infrastructure.db.database`. Este módulo reexporta para no duplicar engines.
+"""
 
-DATABASE_URL = "sqlite:///./oraculum.db"
+from infrastructure.db.database import SessionLocal, engine, get_db
 
-engine = create_engine(DATABASE_URL, connect_args={"check_same_thread": False})
-
-SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+__all__ = ["engine", "SessionLocal", "get_db"]

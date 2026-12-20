@@ -5,7 +5,8 @@ Usage Logger — Oraculum
 Registra uso de proveedores LLM para auditoría y métricas.
 """
 
-from datetime import datetime, UTC
+from datetime import UTC, datetime
+
 from infrastructure.logging import get_logger
 
 logger = get_logger("llm_usage")

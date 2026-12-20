@@ -25,3 +25,7 @@ __pycache__/
 # Datos Locales (Presupuesto y Usuarios)
 data/
 
+# Logs locales
+ai_usage.log
+*.log
+

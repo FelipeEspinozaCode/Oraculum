@@ -1,27 +1,45 @@
 ﻿import asyncio
 import os
-from oraculum import OracleDomain, InterpretationDepth
-from services.oracle_service import OracleService
+import sys
+from pathlib import Path
+
+# Configurar entorno ANTES de importar settings/oracle_service.
+os.environ["DEEPSEEK_API_KEY"] = ""
+os.environ["OLLAMA_ENABLED"] = "false"
+os.environ.setdefault("ORACULUM_SECRET_KEY", "fallback-test-key-" + "x" * 40)
+
+ROOT = Path(__file__).resolve().parent.parent
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from oraculum import InterpretationDepth, OracleDomain  # noqa: E402
+from services.oracle_service import OracleService  # noqa: E402
+
 
 async def test_triple_redundancy():
-    # Forzamos fallo de Nivel 1 eliminando la Key en el entorno de ejecución
-    os.environ["DEEPSEEK_API_KEY"] = ""
-    
     service = OracleService()
-    
+
     print("\n--- LANZANDO CONSULTA (SIMULANDO FALLO DE IA) ---")
-    # Probamos con Numerología y Astrología simultáneamente
     query = "Cual es mi destino hoy?"
-    
-    # 1. Prueba de Numerología
-    res_num = await service.consult(OracleDomain.NUMEROLOGY, query, InterpretationDepth.BASIC)
-    print(f"\n[DOMINIO: {res_num['domain'].upper()}]")
-    print(f"NARRATIVA: {res_num['narrative']}")
-    
-    # 2. Prueba de Astrología
-    res_astro = await service.consult(OracleDomain.ASTROLOGY, query, InterpretationDepth.BASIC)
-    print(f"\n[DOMINIO: {res_astro['domain'].upper()}]")
-    print(f"NARRATIVA: {res_astro['narrative']}")
+
+    res_num = await service.consult(
+        OracleDomain.NUMEROLOGY,
+        query,
+        InterpretationDepth.BASIC,
+        context={"full_name": "Ana Perez", "birth_date": "1990-01-01"},
+    )
+    print(f"\n[DOMINIO: {str(res_num.domain).upper()}]")
+    print(f"NARRATIVA: {res_num.narrative}")
+
+    res_astro = await service.consult(
+        OracleDomain.ASTROLOGY,
+        query,
+        InterpretationDepth.BASIC,
+        context={"sign": "Aries", "birth_date": "1990-01-01", "focus": "destino"},
+    )
+    print(f"\n[DOMINIO: {str(res_astro.domain).upper()}]")
+    print(f"NARRATIVA: {res_astro.narrative}")
+
 
 if __name__ == "__main__":
     asyncio.run(test_triple_redundancy())

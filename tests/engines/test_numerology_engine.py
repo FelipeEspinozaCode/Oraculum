@@ -1,7 +1,7 @@
-﻿import pytest
-from oraculum import OracleDomain, InterpretationDepth
+﻿from oraculum import InterpretationDepth, OracleDomain
 from services.engines.numerology_engine import NumerologyEngine
 from services.results.semantic import SemanticResult
+
 
 def test_numerology_engine_returns_semantic_result():
     engine = NumerologyEngine()

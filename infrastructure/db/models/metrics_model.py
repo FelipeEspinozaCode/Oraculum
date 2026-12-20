@@ -1,6 +1,9 @@
-from sqlalchemy import Column, Integer, Float, DateTime
 from datetime import datetime, timezone
+
+from sqlalchemy import Column, DateTime, Float, Integer
+
 from infrastructure.db.database import Base
+
 
 class MetricsModel(Base):
     """
@@ -9,7 +12,7 @@ class MetricsModel(Base):
     __tablename__ = "system_metrics"
 
     id = Column(Integer, primary_key=True, index=True)
-    timestamp = Column(DateTime, default=lambda: datetime.now(timezone.utc))
+    timestamp = Column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     cpu_usage = Column(Float)
     ram_usage = Column(Float)
     active_requests = Column(Integer)

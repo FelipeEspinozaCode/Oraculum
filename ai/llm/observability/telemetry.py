@@ -1,6 +1,7 @@
 from ai.llm.observability.events import LLMEventLogger
 from ai.llm.observability.metrics import MetricsCollector
 
+
 class AITelemetry:
     """
     Fachada central de observabilidad IA.

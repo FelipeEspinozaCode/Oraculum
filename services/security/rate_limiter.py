@@ -2,6 +2,8 @@ import logging
 from datetime import datetime, timezone
 from threading import Lock
 from typing import Dict
+
+from infrastructure.config import settings
 from services.security.rate_limit_models import UserRateLimit
 
 logger = logging.getLogger(__name__)
@@ -25,8 +27,25 @@ class RateLimiter:
     def instance(cls) -> "RateLimiter":
         with cls._instance_lock:
             if cls._instance is None:
-                cls._instance = cls(max_requests=10, window_seconds=60)
+                cls._instance = cls(
+                    max_requests=settings.RATE_LIMIT_MAX_REQUESTS,
+                    window_seconds=settings.RATE_LIMIT_WINDOW_SECONDS,
+                )
         return cls._instance
+
+    @classmethod
+    def reset(
+        cls,
+        max_requests: int | None = None,
+        window_seconds: int | None = None,
+    ) -> "RateLimiter":
+        """Reinicia el singleton. Útil para tests y para recargar configuración."""
+        with cls._instance_lock:
+            cls._instance = cls(
+                max_requests=max_requests or settings.RATE_LIMIT_MAX_REQUESTS,
+                window_seconds=window_seconds or settings.RATE_LIMIT_WINDOW_SECONDS,
+            )
+            return cls._instance
 
     def _cleanup(self):
         """Elimina usuarios que no han tenido actividad en la última ventana."""
@@ -44,7 +63,10 @@ class RateLimiter:
                 del self.users[ip]
             
             self.last_cleanup = now
-            logger.info(f"🧹 Limpieza de RateLimiter: {len(keys_to_del)} usuarios eliminados de RAM.")
+            logger.info(
+                "Limpieza de RateLimiter: %d usuarios eliminados de RAM.",
+                len(keys_to_del),
+            )
 
     def check(self, user_id: str) -> bool:
         """Verifica si el usuario puede realizar la petición."""

@@ -1,6 +1,6 @@
-﻿import threading
-import time
-import logging
+﻿import logging
+import threading
+
 from services.observability.metrics_persistence import MetricsPersistenceService
 
 logger = logging.getLogger(__name__)

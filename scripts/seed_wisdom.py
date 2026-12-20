@@ -1,5 +1,6 @@
-﻿from infrastructure.db.session import SessionLocal
-from infrastructure.db.models.knowledge_model import TarotModel, NumerologyModel, AstrologyModel
+﻿from infrastructure.db.database import SessionLocal
+from infrastructure.db.models.knowledge_model import AstrologyModel, NumerologyModel, TarotModel
+
 
 def seed_wisdom():
     db = SessionLocal()
@@ -50,6 +51,14 @@ def seed_wisdom():
         astro_data = [
             ("Sol", "Planeta", "Fuego", "El centro del ser, la identidad."),
             ("Luna", "Planeta", "Agua", "Las emociones y el mundo interno."),
+            ("Mercurio", "Planeta", "Aire", "Comunicación, mente y comercio."),
+            ("Venus", "Planeta", "Tierra", "Amor, belleza y valores."),
+            ("Marte", "Planeta", "Fuego", "Acción, deseo y conflicto."),
+            ("Jupiter", "Planeta", "Fuego", "Expansión, fe y abundancia."),
+            ("Saturno", "Planeta", "Tierra", "Estructura, límites y tiempo."),
+            ("Urano", "Planeta", "Aire", "Cambio, rebeldía e innovación."),
+            ("Neptuno", "Planeta", "Agua", "Sueños, espiritualidad e ilusión."),
+            ("Pluton", "Planeta", "Agua", "Transformación, poder y renacimiento."),
             ("Aries", "Signo", "Fuego", "Energía de inicio y valentía."),
             ("Tauro", "Signo", "Tierra", "Persistencia y valor material."),
             ("Geminis", "Signo", "Aire", "Dualidad y curiosidad mental."),
@@ -78,7 +87,7 @@ def seed_wisdom():
                 db.add(AstrologyModel(name=n, category=cat, element=el, description=desc))
 
         db.commit()
-        print("✅ SABIDURÍA ANCESTRAL CARGADA (Tarot 22, Números 12, Astros 14).")
+        print("✅ SABIDURÍA ANCESTRAL CARGADA (Tarot 22, Números 12, Astros 22).")
     except Exception as e:
         db.rollback()
         print(f"❌ Error en siembra: {e}")

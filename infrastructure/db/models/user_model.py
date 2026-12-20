@@ -1,6 +1,9 @@
 import uuid
+
 from sqlalchemy import Column, String
-from infrastructure.db.database import Base # Importamos la Base real de tu database.py
+
+from infrastructure.db.database import Base  # Importamos la Base real de tu database.py
+
 
 class UserModel(Base):
     __tablename__ = "users"

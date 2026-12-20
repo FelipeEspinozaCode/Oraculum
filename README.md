@@ -1,64 +1,107 @@
 ﻿# 🔮 Oraculum API
 
-![FastAPI](https://img.shields.io/badge/FastAPI-005571?style=for-the-badge&logo=fastapi)
-![Python](https://img.shields.io/badge/python-3670A0?style=for-the-badge&logo=python&logoColor=ffdd54)
-![SQLite](https://img.shields.io/badge/sqlite-%2307405e.svg?style=for-the-badge&logo=sqlite&logoColor=white)
-![DeepSeek](https://img.shields.io/badge/AI-DeepSeek--V3-blueviolet?style=for-the-badge)
+Backend de interpretación mística con FastAPI, SQLAlchemy 2, SQLite y JWT.
+Combina Tarot, Astrología y Numerología con un motor simbólico local y un LLM
+opcional (DeepSeek u Ollama) con fallback a la base de sabiduría local.
 
-**Oraculum** es un ecosistema backend de alta fidelidad diseñado para la interpretación mística mediante Inteligencia Artificial. Combina el rigor de la arquitectura de software moderna con el simbolismo del Tarot, la Astrología y la Numerología.
+## Requisitos
 
-## 🚀 Características Principales
+- Python 3.13
+- (Opcional) DeepSeek API Key u Ollama local
 
-* **Arquitectura Robusta:** Basada en FastAPI con una estructura de servicios desacoplada.
-* **Seguridad Bancaria:** Implementación de OAuth2 + JWT para proteger la privacidad de las consultas.
-* **IA Avanzada:** Integración nativa con DeepSeek Cloud para interpretaciones profundas y coherentes.
-* **Persistencia Inteligente:** Sistema de historial ligado al usuario con almacenamiento en SQLite.
-* **Control de Costos:** Sistema integrado de monitoreo de tokens y presupuesto de API.
+## Instalación
 
-## 🛠️ Stack Tecnológico
+```bash
+python -m venv .venv
+# Windows PowerShell
+.\.venv\Scripts\activate
+# Linux/macOS
+# source .venv/bin/activate
 
-* **Core:** Python 3.13 + FastAPI.
-* **ORM:** SQLAlchemy 2.0 (Motores asíncronos preparados).
-* **IA:** DeepSeek API (Modelos de Chat y Codificación).
-* **Validación:** Pydantic v2 para esquemas de datos estrictos.
+pip install -r requirements-dev.txt   # incluye runtime + tests/lint
+```
 
-## 📂 Estructura del Proyecto (Key Folders)
+## Configuración (.env)
 
-* `/api`: Endpoints, rutas de autenticación y lógica de la v1.
-* `/ai`: Gestión de LLM, control de presupuesto y prompts místicos.
-* `/infrastructure`: Capa de base de datos, modelos y configuración de entorno.
-* `/services`: El "cerebro" del sistema; coordinadores de motores y repositorios.
+Copia `.env.example` a `.env` y rellena como mínimo:
 
-## ⚡ Instalación y Uso Rápido
+```env
+ORACULUM_SECRET_KEY=<cadena aleatoria de 32+ caracteres>
+DEEPSEEK_API_KEY=<tu_api_key_o_vacío_para_fallback_local>
+```
 
-1.  **Clonar y configurar entorno:**
-    ```bash
-    python -m venv .venv
-    .\.venv\Scripts\activate
-    pip install -r requirements.txt
-    ```
+Variables principales:
 
-2.  **Configurar variables de entorno (.env):**
-    ```env
-    DEEPSEEK_API_KEY=tu_api_key_aqui
-    SECRET_KEY=tu_llave_secreta_para_jwt
-    ```
+| Variable | Default | Descripción |
+|---|---|---|
+| `ORACULUM_SECRET_KEY` | — (obligatoria) | Clave JWT, mínimo 32 caracteres |
+| `DEEPSEEK_API_KEY` | vacío | Si está vacía se usa el fallback local |
+| `ORACULUM_LLM_PROVIDER` | `deepseek` | `deepseek` u `ollama` |
+| `OLLAMA_ENABLED` | `false` | Activa el fallback Ollama |
+| `ALLOWED_ORIGINS` | localhost:5173/3000 | Orígenes CORS separados por coma |
+| `ALLOWED_HOSTS` | localhost,127.0.0.1,testserver | Hosts permitidos |
+| `RATE_LIMIT_MAX_REQUESTS` | `60` | Peticiones por ventana e IP |
+| `RATE_LIMIT_WINDOW_SECONDS` | `60` | Ventana del rate limit |
+| `MAX_DAILY_BUDGET` | `5.0` | Presupuesto diario IA (USD) |
+| `DEEPSEEK_TIMEOUT` / `OLLAMA_TIMEOUT` | `20` / `15` | Timeouts en segundos |
+| `METRICS_RETENTION_DAYS` | `7` | Retención de métricas persistidas |
+| `ENABLE_DOCS` | `true` | Activa/desactiva Swagger y Redoc |
+| `ORACULUM_AI_LOG_PATH` | `data/logs/ai_usage.log` | Ruta del log JSONL de IA |
+| `ORACULUM_DATABASE_URL` | `sqlite:///<raíz>/oraculum.db` | URL de base de datos |
 
-3.  **Lanzar el servidor:**
-    ```bash
-    uvicorn api.main:app --reload
-    ```
+## Base de datos y sabiduría local
 
-## 📖 Documentación de API
+```bash
+# Crea tablas y carga 22 arcanos, 12 números y astros/signos (idempotente)
+python -m infrastructure.db.setup_db
 
-Una vez encendido el servidor, accede a:
-* **Swagger UI:** `http://127.0.0.1:8000/docs`
-* **Redoc:** `http://127.0.0.1:8000/redoc`
+# Alternativa con migraciones
+alembic upgrade head
+```
 
-## 🛡️ Seguridad
+## Arrancar el servidor
 
-El sistema utiliza el flujo de **Bearer Token**. Para cualquier consulta a `/api/v1/`, el encabezado debe incluir:
-`Authorization: Bearer <TU_JWT_TOKEN>`
+```bash
+uvicorn api.main:app --reload
+```
 
----
-*Desarrollado con rigor técnico y visión mística.*
+- Swagger: `http://127.0.0.1:8000/docs` (si `ENABLE_DOCS=true`)
+- Health: `GET http://127.0.0.1:8000/health`
+
+## Tests y lint
+
+```bash
+pytest -q
+ruff check . --exclude .venv
+```
+
+Los tests usan SQLite en memoria, no llaman a la red ni escriben en `oraculum.db`.
+El test de integración `tests/workflow/test_full_workflow.py` solo se ejecuta con
+`ORACULUM_RUN_INTEGRATION=1` y el servidor arrancado en `http://127.0.0.1:8000`.
+
+## API (resumen)
+
+| Endpoint | Método | Entrada | Salida |
+|---|---|---|---|
+| `/api/auth/register` | POST | JSON `{username, password}` | `201 {message}` |
+| `/api/auth/login` | POST | form `username/password` | `{access_token, token_type, expires_in}` |
+| `/api/auth/me` | GET | Bearer | `{username}` |
+| `/api/v1/tarot/analysis` | POST | Bearer JSON `{query, depth}` | interpretación |
+| `/api/v1/astrology/analysis` | POST | Bearer JSON `{birth_date, sign, focus, depth}` | interpretación |
+| `/api/v1/numerology/analysis` | POST | Bearer JSON `{full_name, birth_date, calculation_type, depth}` | interpretación |
+| `/api/v1/history/` | GET | Bearer + filtros | historial paginado |
+| `/api/v1/history/{id}` | GET/DELETE | Bearer | lectura / borrado |
+| `/api/internal/metrics` | GET | Bearer | métricas internas |
+| `/health` | GET | — | `{status, version, database}` |
+
+- `depth`: `1` básico, `2` intermedio, `3` profundo. Valores fuera de rango → `422`.
+- Login es `application/x-www-form-urlencoded` (no JSON).
+- Rate limit excedido → `429` con cabecera `Retry-After`.
+
+## Seguridad
+
+- Los tokens se envían como `Authorization: Bearer <JWT>`.
+- `data/`, `*.log` y `oraculum.db` están fuera de Git.
+- **Rotación pendiente:** si compartiste el repo antes del 2026-12-20, rota las
+  contraseñas de los usuarios locales que aparecían en `data/users.json` y la
+  `DEEPSEEK_API_KEY` si estuvo expuesta.

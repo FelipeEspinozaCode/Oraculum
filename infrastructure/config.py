@@ -1,34 +1,84 @@
 ﻿import os
-from pathlib import Path
+
 from dotenv import load_dotenv
 
 load_dotenv()
+
+
+def _env_bool(name: str, default: bool = False) -> bool:
+    raw = os.getenv(name)
+    if raw is None:
+        return default
+    return raw.strip().lower() in {"1", "true", "yes", "on"}
+
+
+def _env_list(name: str, default: list[str]) -> list[str]:
+    raw = os.getenv(name)
+    if not raw:
+        return default
+    return [item.strip() for item in raw.split(",") if item.strip()]
+
 
 class Settings:
     PROJECT_NAME: str = "Oraculum"
     VERSION: str = "1.0.0"
 
     # --- SEGURIDAD ---
-    SECRET_KEY: str = os.getenv("ORACULUM_SECRET_KEY")
-    
+    SECRET_KEY: str = os.getenv("ORACULUM_SECRET_KEY") or ""
+
     if not SECRET_KEY:
-        # Quitamos la tilde para evitar errores de codificación (UTF-8)
-        raise RuntimeError("FATAL: No se encontro ORACULUM_SECRET_KEY en el archivo .env")
+        raise RuntimeError(
+            "FATAL: No se encontro ORACULUM_SECRET_KEY en el archivo .env"
+        )
+    if len(SECRET_KEY) < 32:
+        raise RuntimeError(
+            "FATAL: ORACULUM_SECRET_KEY debe tener al menos 32 caracteres."
+        )
 
     ALGORITHM: str = "HS256"
-    ACCESS_TOKEN_EXPIRE_MINUTES: int = 10080
+    ACCESS_TOKEN_EXPIRE_MINUTES: int = int(
+        os.getenv("ORACULUM_ACCESS_TOKEN_EXPIRE_MINUTES", "10080")
+    )
+
+    # --- CORS / HOSTS ---
+    ALLOWED_ORIGINS: list[str] = _env_list(
+        "ALLOWED_ORIGINS",
+        [
+            "http://localhost:5173",
+            "http://127.0.0.1:5173",
+            "http://localhost:3000",
+            "http://127.0.0.1:3000",
+        ],
+    )
+    ALLOWED_HOSTS: list[str] = _env_list(
+        "ALLOWED_HOSTS", ["localhost", "127.0.0.1", "testserver"]
+    )
+    ENABLE_DOCS: bool = _env_bool("ENABLE_DOCS", True)
+
+    # --- RATE LIMIT ---
+    RATE_LIMIT_MAX_REQUESTS: int = int(os.getenv("RATE_LIMIT_MAX_REQUESTS", "60"))
+    RATE_LIMIT_WINDOW_SECONDS: int = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
 
     # --- LLM PROVIDERS ---
     LLM_PROVIDER: str = os.getenv("ORACULUM_LLM_PROVIDER", "deepseek").lower()
     DEEPSEEK_API_KEY: str | None = os.getenv("DEEPSEEK_API_KEY")
     DEEPSEEK_MODEL: str = os.getenv("DEEPSEEK_MODEL", "deepseek-chat")
+    DEEPSEEK_TIMEOUT: float = float(os.getenv("DEEPSEEK_TIMEOUT", "20"))
+    DEEPSEEK_MAX_TOKENS: int = int(os.getenv("DEEPSEEK_MAX_TOKENS", "800"))
+
     OLLAMA_MODEL: str = os.getenv("OLLAMA_MODEL", "deepseek-v3.1:671b-cloud")
     OLLAMA_BASE_URL: str = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434")
+    OLLAMA_TIMEOUT: float = float(os.getenv("OLLAMA_TIMEOUT", "15"))
+    OLLAMA_ENABLED: bool = _env_bool("OLLAMA_ENABLED", False)
 
-        # --- PRESUPUESTO IA ---
-    MAX_DAILY_BUDGET: float = float(os.getenv('MAX_DAILY_BUDGET', '5.0'))
-    DEEPSEEK_COST_PER_1K: float = 0.0002
+    # --- PRESUPUESTO IA ---
+    MAX_DAILY_BUDGET: float = float(os.getenv("MAX_DAILY_BUDGET", "5.0"))
+    DEEPSEEK_COST_PER_1K: float = float(
+        os.getenv("DEEPSEEK_COST_PER_1K", "0.0002")
+    )
 
-    ALLOWED_ORIGINS: list = ["*"]
+    # --- OBSERVABILIDAD ---
+    METRICS_RETENTION_DAYS: int = int(os.getenv("METRICS_RETENTION_DAYS", "7"))
+
 
 settings = Settings()

@@ -1,8 +1,10 @@
 import random
-from oraculum import OracleDomain, InterpretationDepth
+
+from oraculum import InterpretationDepth, OracleDomain
 from services.engines.base import BaseEngine
 from services.engines.registry import register_engine
 from services.results.semantic import SemanticResult
+
 
 @register_engine(OracleDomain.TAROT)
 class TarotEngine(BaseEngine):
@@ -14,7 +16,12 @@ class TarotEngine(BaseEngine):
         "La Luna", "El Sol", "El Juicio", "El Mundo", "El Loco"
     ]
 
-    def interpret(self, query: str = None, depth: InterpretationDepth = InterpretationDepth.BASIC) -> SemanticResult:
+    def interpret(
+        self,
+        query: str = None,
+        depth: InterpretationDepth = InterpretationDepth.BASIC,
+        context: dict | None = None,
+    ) -> SemanticResult:
         # Selección de cantidad según el objeto Enum directamente
         count_map = {
             InterpretationDepth.BASIC: 1,

@@ -1,4 +1,5 @@
-from oraculum import OracleDomain, InterpretationDepth
+from oraculum import InterpretationDepth, OracleDomain
+
 
 def test_oracle_domain_enum():
     assert OracleDomain.TAROT.value == "tarot"

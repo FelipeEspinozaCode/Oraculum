@@ -1,6 +1,9 @@
-from sqlalchemy import Column, Integer, String, DateTime, JSON, Text
-from datetime import datetime, UTC
+from datetime import UTC, datetime
+
+from sqlalchemy import JSON, Column, DateTime, Integer, String, Text
+
 from infrastructure.db.database import Base
+
 
 class ReadingModel(Base):
     __tablename__ = "readings"
@@ -11,4 +14,4 @@ class ReadingModel(Base):
     query = Column(Text)
     content = Column(Text)
     additional_info = Column(JSON) 
-    timestamp = Column(DateTime, default=lambda: datetime.now(UTC))
+    timestamp = Column(DateTime(timezone=True), default=lambda: datetime.now(UTC))

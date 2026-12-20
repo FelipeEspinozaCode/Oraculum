@@ -8,9 +8,10 @@ Esta versión incluye manejo de errores para evitar que un plugin corrupto
 detenga la carga del sistema completo.
 """
 
-import pkgutil
 import importlib
 import logging
+import pkgutil
+
 import services.engines
 
 # Configuración de log básica para ver la carga en consola
@@ -30,7 +31,10 @@ def load_engines() -> None:
         # Evitamos cargar subpaquetes si los hubiera, solo archivos .py
         if is_pkg:
             continue
-            
+        # Solo módulos de motor (evita importar discovery/registry/etc.)
+        if not module_name.endswith("_engine"):
+            continue
+
         full_module_name = f"{package.__name__}.{module_name}"
         
         try:

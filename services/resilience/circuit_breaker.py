@@ -1,5 +1,5 @@
-import time
 import logging
+import time
 from threading import Lock
 
 logger = logging.getLogger(__name__)
@@ -49,5 +49,8 @@ class CircuitBreaker:
             
             if self.failure_count >= self.failure_threshold:
                 if self.state != "OPEN":
-                    logger.critical(f"🚨 CIRCUIT BREAKER: Umbral de fallos alcanzado ({self.failure_count}). Estado: OPEN.")
+                    logger.critical(
+                        "CIRCUIT BREAKER: Umbral de fallos alcanzado (%s). Estado: OPEN.",
+                        self.failure_count,
+                    )
                 self.state = "OPEN"

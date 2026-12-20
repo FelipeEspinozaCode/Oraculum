@@ -1,5 +1,6 @@
 ﻿import unicodedata
 
+
 def normalize_text(text: str) -> str:
     """Elimina tildes, convierte a minusculas y limpia espacios."""
     if not text:

@@ -1,5 +1,7 @@
 ﻿from sqlalchemy import Column, Integer, String, Text
+
 from infrastructure.db.database import Base
+
 
 class TarotModel(Base):
     """Modelo para la sabiduria del Tarot (22 Arcanos Mayores)"""

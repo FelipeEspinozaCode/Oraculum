@@ -1,7 +1,8 @@
 from dataclasses import dataclass
 from typing import Type
-from services.engines.base import BaseEngine
+
 from oraculum import OracleDomain
+from services.engines.base import BaseEngine
 
 
 @dataclass

@@ -1,7 +1,7 @@
-﻿import pytest
-from oraculum import OracleDomain, InterpretationDepth
+﻿from oraculum import InterpretationDepth, OracleDomain
 from services.engines.tarot_engine import TarotEngine
 from services.results.semantic import SemanticResult
+
 
 def test_tarot_engine_returns_semantic_result():
     engine = TarotEngine()

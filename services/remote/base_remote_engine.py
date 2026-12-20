@@ -8,19 +8,22 @@ No conoce FastAPI ni OracleService.
 Solo trabaja con SemanticResult.
 """
 
+from typing import Any, Optional
+
+from oraculum import InterpretationDepth, OracleDomain
+from services.engines.base import BaseEngine
 from services.results.semantic import SemanticResult
-from oraculum import OracleDomain, InterpretationDepth
 
 
-class BaseRemoteEngine:
-    """
-    Interfaz base para cualquier engine remoto.
-    """
+class BaseRemoteEngine(BaseEngine):
+    """Interfaz base para cualquier engine remoto."""
 
     domain: OracleDomain
 
-    def interpret(self, depth: InterpretationDepth) -> SemanticResult:
-        """
-        Debe ser implementado por engines remotos concretos.
-        """
+    def interpret(
+        self,
+        query: str,
+        depth: InterpretationDepth = InterpretationDepth.BASIC,
+        context: Optional[dict[str, Any]] = None,
+    ) -> SemanticResult:
         raise NotImplementedError("Remote engine must implement interpret()")
