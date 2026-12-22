@@ -72,6 +72,17 @@ def test_metrics_endpoint_requires_auth(client):
     assert client.get("/api/internal/metrics").status_code == 401
 
 
+def test_metrics_endpoint_forbidden_for_non_admin(auth_client):
+    assert auth_client.get("/api/internal/metrics").status_code == 403
+
+
+def test_metrics_endpoint_allows_configured_admin(auth_client, monkeypatch):
+    from infrastructure.config import settings
+
+    monkeypatch.setattr(settings, "ADMIN_USERS", ["test_user"])
+    assert auth_client.get("/api/internal/metrics").status_code == 200
+
+
 def test_health_and_security_headers(client):
     response = client.get("/health")
     assert response.status_code == 200

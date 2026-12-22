@@ -7,6 +7,7 @@ os.environ.setdefault("OLLAMA_ENABLED", "false")
 os.environ.setdefault("RATE_LIMIT_MAX_REQUESTS", "1000")
 os.environ.setdefault("ALLOWED_HOSTS", "testserver,localhost,127.0.0.1")
 os.environ.setdefault("ENABLE_DOCS", "true")
+os.environ.setdefault("ORACULUM_ADMIN_USERS", "")
 
 import pytest
 from fastapi.testclient import TestClient

@@ -30,11 +30,15 @@ ORACULUM_SECRET_KEY=<cadena aleatoria de 32+ caracteres>
 DEEPSEEK_API_KEY=<tu_api_key_o_vacío_para_fallback_local>
 ```
 
+La aplicación rechaza al arrancar valores vacíos, cortos o placeholders conocidos
+para `ORACULUM_SECRET_KEY`. Genera una clave con `openssl rand -hex 32`.
+
 Variables principales:
 
 | Variable | Default | Descripción |
 |---|---|---|
-| `ORACULUM_SECRET_KEY` | — (obligatoria) | Clave JWT, mínimo 32 caracteres |
+| `ORACULUM_SECRET_KEY` | — (obligatoria) | Clave JWT aleatoria, mínimo 32 caracteres; rechaza placeholders |
+| `ORACULUM_ADMIN_USERS` | vacío | Usuarios con acceso a `/api/internal/metrics` (separados por coma); vacío = deshabilitado |
 | `DEEPSEEK_API_KEY` | vacío | Si está vacía se usa el fallback local |
 | `ORACULUM_LLM_PROVIDER` | `deepseek` | `deepseek` u `ollama` |
 | `OLLAMA_ENABLED` | `false` | Activa el fallback Ollama |
@@ -68,6 +72,17 @@ uvicorn api.main:app --reload
 - Swagger: `http://127.0.0.1:8000/docs` (si `ENABLE_DOCS=true`)
 - Health: `GET http://127.0.0.1:8000/health`
 
+## Docker
+
+La imagen no incluye `.env`, `data/`, bases de datos locales, logs ni tests
+(ver `.dockerignore`) y se ejecuta con un usuario no-root. Los secretos se
+inyectan en runtime:
+
+```bash
+docker build -t oraculum .
+docker run --rm -p 8000:8000 --env-file .env oraculum
+```
+
 ## Tests y lint
 
 ```bash
@@ -91,7 +106,7 @@ El test de integración `tests/workflow/test_full_workflow.py` solo se ejecuta c
 | `/api/v1/numerology/analysis` | POST | Bearer JSON `{full_name, birth_date, calculation_type, depth}` | interpretación |
 | `/api/v1/history/` | GET | Bearer + filtros | historial paginado |
 | `/api/v1/history/{id}` | GET/DELETE | Bearer | lectura / borrado |
-| `/api/internal/metrics` | GET | Bearer | métricas internas |
+| `/api/internal/metrics` | GET | Bearer + admin (`ORACULUM_ADMIN_USERS`) | métricas internas |
 | `/health` | GET | — | `{status, version, database}` |
 
 - `depth`: `1` básico, `2` intermedio, `3` profundo. Valores fuera de rango → `422`.
@@ -102,6 +117,13 @@ El test de integración `tests/workflow/test_full_workflow.py` solo se ejecuta c
 
 - Los tokens se envían como `Authorization: Bearer <JWT>`.
 - `data/`, `*.log` y `oraculum.db` están fuera de Git.
-- **Rotación pendiente:** si compartiste el repo antes del 2026-12-20, rota las
-  contraseñas de los usuarios locales que aparecían en `data/users.json` y la
-  `DEEPSEEK_API_KEY` si estuvo expuesta.
+- `/api/internal/metrics` requiere que el usuario esté listado en
+  `ORACULUM_ADMIN_USERS`; por defecto responde `403`.
+- CI ejecuta `scripts/check_secrets.py` para bloquear secretos o archivos
+  sensibles rastreados por Git.
+- La imagen Docker no hornea secretos locales y corre como usuario no-root.
+- **Acciones manuales pendientes:** si compartiste el repo antes del 2026-12-20,
+  rota las contraseñas de los usuarios locales que aparecían en
+  `data/users.json` y la `DEEPSEEK_API_KEY` si estuvo expuesta. Además, purga
+  `data/users.json` del historial de Git con `git filter-repo` o BFG y coordina
+  el force-push; el archivo sigue presente en commits antiguos.

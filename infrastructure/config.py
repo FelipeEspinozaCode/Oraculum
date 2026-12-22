@@ -19,21 +19,49 @@ def _env_list(name: str, default: list[str]) -> list[str]:
     return [item.strip() for item in raw.split(",") if item.strip()]
 
 
+_PLACEHOLDER_SECRET_KEYS = {
+    "tu_clave_secreta_de_al_menos_32_caracteres",
+    "change-me",
+    "changeme",
+    "your-secret-key",
+    "your_secret_key",
+    "secret-key",
+    "secret_key",
+}
+_PLACEHOLDER_SECRET_MARKERS = (
+    "tu_clave_secreta",
+    "cambia_esta_clave",
+    "change-me",
+    "changeme",
+)
+
+
+def _validate_secret_key(value: str) -> str:
+    key = (value or "").strip()
+    if not key:
+        raise RuntimeError(
+            "FATAL: No se encontro ORACULUM_SECRET_KEY en el archivo .env"
+        )
+    if len(key) < 32:
+        raise RuntimeError(
+            "FATAL: ORACULUM_SECRET_KEY debe tener al menos 32 caracteres."
+        )
+    lowered = key.lower()
+    if lowered in _PLACEHOLDER_SECRET_KEYS or any(
+        marker in lowered for marker in _PLACEHOLDER_SECRET_MARKERS
+    ):
+        raise RuntimeError(
+            "FATAL: ORACULUM_SECRET_KEY usa un valor de ejemplo; genera una clave aleatoria."
+        )
+    return key
+
+
 class Settings:
     PROJECT_NAME: str = "Oraculum"
     VERSION: str = "1.0.0"
 
     # --- SEGURIDAD ---
-    SECRET_KEY: str = os.getenv("ORACULUM_SECRET_KEY") or ""
-
-    if not SECRET_KEY:
-        raise RuntimeError(
-            "FATAL: No se encontro ORACULUM_SECRET_KEY en el archivo .env"
-        )
-    if len(SECRET_KEY) < 32:
-        raise RuntimeError(
-            "FATAL: ORACULUM_SECRET_KEY debe tener al menos 32 caracteres."
-        )
+    SECRET_KEY: str = _validate_secret_key(os.getenv("ORACULUM_SECRET_KEY") or "")
 
     ALGORITHM: str = "HS256"
     ACCESS_TOKEN_EXPIRE_MINUTES: int = int(
@@ -76,6 +104,12 @@ class Settings:
     DEEPSEEK_COST_PER_1K: float = float(
         os.getenv("DEEPSEEK_COST_PER_1K", "0.0002")
     )
+
+    # --- ADMINISTRACIÓN ---
+    # Usuarios autorizados para /api/internal/metrics. Vacío = deshabilitado.
+    ADMIN_USERS: list[str] = [
+        user.lower() for user in _env_list("ORACULUM_ADMIN_USERS", [])
+    ]
 
     # --- OBSERVABILIDAD ---
     METRICS_RETENTION_DAYS: int = int(os.getenv("METRICS_RETENTION_DAYS", "7"))

@@ -1,0 +1,29 @@
+# Control de versiones y entornos locales
+.git
+.gitignore
+.venv
+venv
+env
+__pycache__
+*.py[cod]
+.pytest_cache
+.ruff_cache
+.mypy_cache
+.vscode
+.idea
+
+# Secretos y configuración local (se inyectan en runtime)
+.env
+.env.*
+
+# Datos locales, bases de datos y logs
+data
+*.db
+*.sqlite3
+*.log
+
+# Artefactos de desarrollo no necesarios en runtime
+tests
+diagramas
+scripts
+REPARACION.md
