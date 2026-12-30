@@ -1,13 +1,21 @@
 import os
+import tempfile
 
 # Debe configurarse antes de importar api.main / infrastructure.config.
-os.environ.setdefault("ORACULUM_SECRET_KEY", "test-secret-key-" + "x" * 40)
+os.environ.setdefault(
+    "ORACULUM_SECRET_KEY",
+    "9f3c7a1e5b2d4f608a1c3e5f7b9d2a4c6e8f0a2b4c6d8e0f1a3b5c7d9e0f2a4b",
+)
 os.environ.setdefault("DEEPSEEK_API_KEY", "")
 os.environ.setdefault("OLLAMA_ENABLED", "false")
 os.environ.setdefault("RATE_LIMIT_MAX_REQUESTS", "1000")
 os.environ.setdefault("ALLOWED_HOSTS", "testserver,localhost,127.0.0.1")
 os.environ.setdefault("ENABLE_DOCS", "true")
 os.environ.setdefault("ORACULUM_ADMIN_USERS", "")
+os.environ.setdefault(
+    "ORACULUM_BUDGET_PATH",
+    os.path.join(tempfile.gettempdir(), f"oraculum-test-budget-{os.getpid()}.json"),
+)
 
 import pytest
 from fastapi.testclient import TestClient

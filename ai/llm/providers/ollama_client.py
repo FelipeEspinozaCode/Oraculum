@@ -1,4 +1,5 @@
-﻿import logging
+﻿import asyncio
+import logging
 
 import httpx
 
@@ -21,7 +22,8 @@ class OllamaClient(BaseLLMClient):
         self.url = f"{base_url}/api/generate"
 
     async def generate(self, prompt: str, metadata: dict = None) -> str:
-        max_tokens = (metadata or {}).get("max_tokens", self.max_tokens)
+        metadata = metadata or {}
+        max_tokens = metadata.get("max_tokens", self.max_tokens)
         async with httpx.AsyncClient(timeout=self.timeout) as client:
             try:
                 res = await client.post(
@@ -34,8 +36,29 @@ class OllamaClient(BaseLLMClient):
                     },
                 )
                 res.raise_for_status()
+                data = res.json()
+                content = (data.get("response") or "").strip()
+                cost_controller = metadata.get("cost_controller")
+                if cost_controller is not None:
+                    tokens = int(data.get("prompt_eval_count") or 0) + int(
+                        data.get("eval_count") or 0
+                    )
+                    if tokens <= 0:
+                        tokens = max(1, len(prompt or "") // 4) + int(max_tokens)
+                    reservation_id = metadata.get("reservation_id")
+                    try:
+                        if reservation_id:
+                            await asyncio.to_thread(
+                                cost_controller.settle, reservation_id, tokens
+                            )
+                        else:
+                            await asyncio.to_thread(
+                                cost_controller.update_usage, tokens
+                            )
+                    except Exception:
+                        logger.exception("No se pudo registrar el costo de Ollama")
                 logger.info("Respuesta de Ollama recibida.")
-                return res.json().get("response", "").strip()
+                return content
             except Exception as e:
                 logger.warning(
                     "Ollama no disponible: %s. ¿Está Ollama ejecutándose?", e

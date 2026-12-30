@@ -33,7 +33,23 @@ _PLACEHOLDER_SECRET_MARKERS = (
     "cambia_esta_clave",
     "change-me",
     "changeme",
+    "change_me",
+    "your-secret-key",
+    "your_secret_key",
+    "secret-key",
+    "secret_key",
+    "please-change",
+    "replace-me",
+    "placeholder",
 )
+_MIN_SECRET_DISTINCT_CHARS = 8
+
+
+def _is_repeated_pattern(key: str) -> bool:
+    for period in range(1, len(key) // 2 + 1):
+        if key == (key[:period] * (len(key) // period + 1))[: len(key)]:
+            return True
+    return False
 
 
 def _validate_secret_key(value: str) -> str:
@@ -52,6 +68,13 @@ def _validate_secret_key(value: str) -> str:
     ):
         raise RuntimeError(
             "FATAL: ORACULUM_SECRET_KEY usa un valor de ejemplo; genera una clave aleatoria."
+        )
+    if (
+        len(set(key)) < _MIN_SECRET_DISTINCT_CHARS
+        or _is_repeated_pattern(lowered)
+    ):
+        raise RuntimeError(
+            "FATAL: ORACULUM_SECRET_KEY tiene poca entropía; genera una clave aleatoria."
         )
     return key
 
@@ -83,9 +106,15 @@ class Settings:
     )
     ENABLE_DOCS: bool = _env_bool("ENABLE_DOCS", True)
 
+    # --- LÍMITES DE ENTRADA ---
+    MAX_REQUEST_BODY_BYTES: int = int(
+        os.getenv("ORACULUM_MAX_REQUEST_BODY_BYTES", str(64 * 1024))
+    )
+
     # --- RATE LIMIT ---
     RATE_LIMIT_MAX_REQUESTS: int = int(os.getenv("RATE_LIMIT_MAX_REQUESTS", "60"))
     RATE_LIMIT_WINDOW_SECONDS: int = int(os.getenv("RATE_LIMIT_WINDOW_SECONDS", "60"))
+    RATE_LIMIT_STORAGE_PATH: str | None = os.getenv("ORACULUM_RATE_LIMIT_PATH") or None
 
     # --- LLM PROVIDERS ---
     LLM_PROVIDER: str = os.getenv("ORACULUM_LLM_PROVIDER", "deepseek").lower()
@@ -104,6 +133,14 @@ class Settings:
     DEEPSEEK_COST_PER_1K: float = float(
         os.getenv("DEEPSEEK_COST_PER_1K", "0.0002")
     )
+    # Por defecto se usa la misma tarifa para que el presupuesto también
+    # contabilice y limite proveedores alternativos (p. ej. Ollama).
+    OLLAMA_COST_PER_1K: float = float(
+        os.getenv("OLLAMA_COST_PER_1K", str(DEEPSEEK_COST_PER_1K))
+    )
+
+    # --- CACHÉ EN MEMORIA ---
+    CACHE_MAX_ENTRIES: int = int(os.getenv("ORACULUM_CACHE_MAX_ENTRIES", "1024"))
 
     # --- ADMINISTRACIÓN ---
     # Usuarios autorizados para /api/internal/metrics. Vacío = deshabilitado.

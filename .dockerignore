@@ -16,10 +16,19 @@ __pycache__
 .env
 .env.*
 
-# Datos locales, bases de datos y logs
+# Datos locales, bases de datos, sidecars SQLite y logs
 data
 *.db
 *.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+*-wal
+*-shm
+*-journal
 *.log
 
 # Artefactos de desarrollo no necesarios en runtime

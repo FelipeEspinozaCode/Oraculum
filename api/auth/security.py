@@ -29,6 +29,27 @@ def create_access_token(data: dict, expires_delta: Union[timedelta, None] = None
     to_encode.update({"iat": now, "exp": expire})
     return jwt.encode(to_encode, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
 
+def get_token_subject(authorization: str | None) -> str | None:
+    """Devuelve el subject del bearer token si es válido; no lanza errores."""
+    if not authorization:
+        return None
+    scheme, _, token = authorization.partition(" ")
+    if scheme.lower() != "bearer" or not token.strip():
+        return None
+    try:
+        payload = jwt.decode(
+            token.strip(),
+            settings.SECRET_KEY,
+            algorithms=[settings.ALGORITHM],
+        )
+    except JWTError:
+        return None
+    subject = payload.get("sub")
+    if not isinstance(subject, str) or not subject.strip():
+        return None
+    return subject.strip().lower()
+
+
 async def get_current_user(token: Annotated[str, Depends(oauth2_scheme)]) -> str:
     """
     Valida el token y retorna el username (sub). 

@@ -127,4 +127,10 @@ class DBReadingRepository:
             return False
         self.db.delete(reading)
         self.db.commit()
+        try:
+            from services.remote.http_remote_engine import HTTPRemoteEngine
+
+            HTTPRemoteEngine.invalidate_cache()
+        except Exception:
+            logger.exception("No se pudo invalidar la caché remota tras eliminar lectura")
         return True

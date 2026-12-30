@@ -1,4 +1,6 @@
-﻿import httpx
+﻿import asyncio
+
+import httpx
 
 from ai.llm.client import BaseLLMClient
 from infrastructure.logging import get_logger
@@ -47,9 +49,24 @@ class DeepSeekClient(BaseLLMClient):
                 response.encoding = "utf-8"
                 data = response.json()
 
-                if metadata and "cost_controller" in metadata:
-                    tokens = data.get("usage", {}).get("total_tokens", 0)
-                    metadata["cost_controller"].update_usage(tokens)
+                metadata = metadata or {}
+                cost_controller = metadata.get("cost_controller")
+                if cost_controller is not None:
+                    tokens = int(
+                        (data.get("usage") or {}).get("total_tokens", 0) or 0
+                    )
+                    reservation_id = metadata.get("reservation_id")
+                    try:
+                        if reservation_id:
+                            await asyncio.to_thread(
+                                cost_controller.settle, reservation_id, tokens
+                            )
+                        else:
+                            await asyncio.to_thread(
+                                cost_controller.update_usage, tokens
+                            )
+                    except Exception:
+                        logger.exception("No se pudo registrar el costo de DeepSeek")
 
                 logger.info("Respuesta de DeepSeek Cloud recibida exitosamente.")
                 return data["choices"][0]["message"]["content"]

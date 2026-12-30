@@ -1,8 +1,10 @@
 import hashlib
+import json
 from typing import Any, Optional
 
 import requests
 
+from infrastructure.config import settings
 from oraculum import InterpretationDepth, OracleDomain
 from services.remote.base_remote_engine import BaseRemoteEngine
 from services.resilience.cache import SimpleCache
@@ -12,7 +14,10 @@ from services.results.semantic import SemanticResult
 
 class HTTPRemoteEngine(BaseRemoteEngine):
 
-    _cache = SimpleCache(ttl_seconds=300)
+    _cache = SimpleCache(
+        ttl_seconds=300,
+        max_entries=settings.CACHE_MAX_ENTRIES,
+    )
     _circuit_breaker = CircuitBreaker()
 
     def __init__(self, domain: OracleDomain, endpoint_url: str, timeout: int = 5):
@@ -20,9 +25,43 @@ class HTTPRemoteEngine(BaseRemoteEngine):
         self.endpoint_url = endpoint_url
         self.timeout = timeout
 
-    def _cache_key(self, query: str, depth: InterpretationDepth) -> str:
-        query_hash = hashlib.sha256((query or "").encode("utf-8")).hexdigest()[:16]
-        return f"{self.domain.value}:{depth.value}:{query_hash}"
+    @classmethod
+    def invalidate_cache(cls) -> None:
+        cls._cache.clear()
+
+    def _cache_key(
+        self,
+        query: str,
+        depth: InterpretationDepth,
+        context: Optional[dict[str, Any]] = None,
+    ) -> str:
+        context = context or {}
+        principal = str(
+            context.get("user_id") or context.get("_principal") or ""
+        ).strip().lower()
+        canonical_context = json.dumps(
+            context,
+            sort_keys=True,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            default=str,
+        )
+        material = json.dumps(
+            {
+                "domain": self.domain.value,
+                "depth": depth.value,
+                "endpoint": self.endpoint_url,
+                "principal": principal,
+                "query": query or "",
+                "context": canonical_context,
+            },
+            sort_keys=True,
+            ensure_ascii=False,
+            separators=(",", ":"),
+            default=str,
+        )
+        digest = hashlib.sha256(material.encode("utf-8")).hexdigest()
+        return f"{self.domain.value}:{depth.value}:{digest}"
 
     def interpret(
         self,
@@ -31,7 +70,7 @@ class HTTPRemoteEngine(BaseRemoteEngine):
         context: Optional[dict[str, Any]] = None,
     ) -> SemanticResult:
         query = query or ""
-        key = self._cache_key(query, depth)
+        key = self._cache_key(query, depth, context)
 
         # 1) Cache
         cached = self._cache.get(key)

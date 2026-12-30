@@ -18,9 +18,16 @@ async def test_jwt_generation_and_decode():
         "short",
         "tu_clave_secreta_de_al_menos_32_caracteres",
         "cambia_esta_clave_por_una_aleatoria_32",
+        "your-secret-key-please-change-this",
+        "your_secret_key_change_me_please_123456",
+        "secret-key-padded-with-extra-characters",
+        "secret_key_padded_with_extra_characters",
+        "a" * 64,
+        "12345678" * 8,
+        "abc" * 16,
     ],
 )
-def test_secret_key_rejects_empty_short_and_placeholder_values(value):
+def test_secret_key_rejects_empty_short_placeholder_and_low_entropy(value):
     with pytest.raises(RuntimeError):
         _validate_secret_key(value)
 

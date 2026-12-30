@@ -38,15 +38,19 @@ Variables principales:
 | Variable | Default | Descripción |
 |---|---|---|
 | `ORACULUM_SECRET_KEY` | — (obligatoria) | Clave JWT aleatoria, mínimo 32 caracteres; rechaza placeholders |
-| `ORACULUM_ADMIN_USERS` | vacío | Usuarios con acceso a `/api/internal/metrics` (separados por coma); vacío = deshabilitado |
+| `ORACULUM_ADMIN_USERS` | vacío | Usuarios con acceso a `/api/internal/metrics` (separados por coma); vacío = deshabilitado y sus nombres quedan reservados en el registro |
 | `DEEPSEEK_API_KEY` | vacío | Si está vacía se usa el fallback local |
 | `ORACULUM_LLM_PROVIDER` | `deepseek` | `deepseek` u `ollama` |
 | `OLLAMA_ENABLED` | `false` | Activa el fallback Ollama |
 | `ALLOWED_ORIGINS` | localhost:5173/3000 | Orígenes CORS separados por coma |
 | `ALLOWED_HOSTS` | localhost,127.0.0.1,testserver | Hosts permitidos |
-| `RATE_LIMIT_MAX_REQUESTS` | `60` | Peticiones por ventana e IP |
+| `RATE_LIMIT_MAX_REQUESTS` | `60` | Peticiones por ventana e IP (o por usuario autenticado) |
 | `RATE_LIMIT_WINDOW_SECONDS` | `60` | Ventana del rate limit |
+| `ORACULUM_RATE_LIMIT_PATH` | — | Opcional: archivo compartido de rate limit entre workers |
+| `ORACULUM_MAX_REQUEST_BODY_BYTES` | `65536` | Límite de cuerpo HTTP antes del parseo (413 si se supera) |
 | `MAX_DAILY_BUDGET` | `5.0` | Presupuesto diario IA (USD) |
+| `DEEPSEEK_COST_PER_1K` / `OLLAMA_COST_PER_1K` | `0.0002` | Tarifa por 1K tokens para contabilizar cada proveedor |
+| `ORACULUM_CACHE_MAX_ENTRIES` | `1024` | Máximo de entradas LRU en la caché remota en memoria |
 | `DEEPSEEK_TIMEOUT` / `OLLAMA_TIMEOUT` | `20` / `15` | Timeouts en segundos |
 | `METRICS_RETENTION_DAYS` | `7` | Retención de métricas persistidas |
 | `ENABLE_DOCS` | `true` | Activa/desactiva Swagger y Redoc |
@@ -66,8 +70,14 @@ alembic upgrade head
 ## Arrancar el servidor
 
 ```bash
-uvicorn api.main:app --reload
+uvicorn api.main:app --reload --no-proxy-headers
 ```
+
+Sin `--no-proxy-headers`, Uvicorn confía por defecto en `X-Forwarded-For`
+desde loopback; si hay un reverse proxy confiable, configure
+`FORWARDED_ALLOW_IPS` con la IP/CIDR del proxy y asegúrese de que el proxy
+sobrescriba `X-Forwarded-For`. La imagen Docker fija `FORWARDED_ALLOW_IPS=""`
+por defecto para no confiar en esa cabecera.
 
 - Swagger: `http://127.0.0.1:8000/docs` (si `ENABLE_DOCS=true`)
 - Health: `GET http://127.0.0.1:8000/health`
@@ -118,12 +128,28 @@ El test de integración `tests/workflow/test_full_workflow.py` solo se ejecuta c
 - Los tokens se envían como `Authorization: Bearer <JWT>`.
 - `data/`, `*.log` y `oraculum.db` están fuera de Git.
 - `/api/internal/metrics` requiere que el usuario esté listado en
-  `ORACULUM_ADMIN_USERS`; por defecto responde `403`.
-- CI ejecuta `scripts/check_secrets.py` para bloquear secretos o archivos
-  sensibles rastreados por Git.
-- La imagen Docker no hornea secretos locales y corre como usuario no-root.
+  `ORACULUM_ADMIN_USERS`; por defecto responde `403`. Esos usernames no pueden
+  registrarse públicamente.
+- Los cuerpos HTTP están limitados por `ORACULUM_MAX_REQUEST_BODY_BYTES` antes
+  del parseo de FastAPI (respuesta `413`).
+- La caché remota está acotada por LRU y las claves incluyen endpoint,
+  principal, contexto y consulta; borrar una lectura invalida la caché.
+- El presupuesto IA usa reservas atómicas con lock de archivo y contabiliza
+  todos los proveedores (DeepSeek y Ollama); las llamadas bloqueantes de los
+  motores y la BD se ejecutan fuera del event loop.
+- El access log de Uvicorn redacta la query string (`?<redacted>`) para no
+  registrar filtros privados del historial.
+- CI ejecuta `scripts/check_secrets.py --history` con permisos mínimos de
+  `GITHUB_TOKEN`, checkout sin credenciales persistentes y actions fijadas por
+  SHA.
+- La imagen Docker no hornea secretos locales, excluye sidecars SQLite
+  (`*-wal`, `*-shm`, `*-journal`) y corre como usuario no-root.
 - **Acciones manuales pendientes:** si compartiste el repo antes del 2026-12-20,
   rota las contraseñas de los usuarios locales que aparecían en
   `data/users.json` y la `DEEPSEEK_API_KEY` si estuvo expuesta. Además, purga
   `data/users.json` del historial de Git con `git filter-repo` o BFG y coordina
-  el force-push; el archivo sigue presente en commits antiguos.
+  el force-push; el archivo sigue presente en commits antiguos. El escáner
+  `--history` detecta blobs históricos: el blob legado conocido está en
+  `scripts/secret-scan-baseline.json` solo para permitir CI mientras se completa
+  la rotación y purga; elimina esa entrada al purgar el historial y no agregues
+  nuevas entradas de baseline.

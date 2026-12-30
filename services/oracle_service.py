@@ -1,4 +1,5 @@
-﻿import logging
+﻿import asyncio
+import logging
 
 from ai.interpreters.symbolic import SymbolicInterpreter
 from ai.llm.factory import get_llm_client
@@ -30,7 +31,17 @@ class OracleService:
         self.registry = EngineRegistry()
         self.interpreter = SymbolicInterpreter()
         self.repository = DBReadingRepository(db_session) if db_session else None
-        self.cost_controller = CostController()
+        self.cost_controllers = {
+            "deepseek": CostController(provider="deepseek"),
+            "ollama": CostController(provider="ollama"),
+        }
+        primary_provider = (settings.LLM_PROVIDER or "deepseek").lower()
+        self._primary_provider = (
+            primary_provider
+            if primary_provider in self.cost_controllers
+            else "deepseek"
+        )
+        self.cost_controller = self.cost_controllers[self._primary_provider]
         self.prompt_builders = {
             OracleDomain.TAROT: TarotPromptBuilder(),
             OracleDomain.ASTROLOGY: AstrologyPromptBuilder(),
@@ -56,12 +67,25 @@ class OracleService:
 
         query = (query or "").strip()[:2000]
 
+        # El engine puede hacer I/O bloqueante (p. ej. HTTP remoto): se ejecuta
+        # en un hilo para no bloquear el event loop de Uvicorn.
+        engine_context = dict(context) if context else {}
+        if user_id is not None:
+            engine_context["user_id"] = user_id
+
         # 1. Obtener símbolos del motor (Tarot, Astrología, etc.)
         engine = self.registry.get_engine(domain)
-        semantic_data = engine.interpret(query=query, depth=depth, context=context)
+        semantic_data = await asyncio.to_thread(
+            engine.interpret,
+            query=query,
+            depth=depth,
+            context=engine_context,
+        )
 
         # 2. Interpretar símbolos (traducción a lenguaje humano/base)
-        base_knowledge = self.interpreter.interpret(semantic_data, user_id=user_id)
+        base_knowledge = await asyncio.to_thread(
+            self.interpreter.interpret, semantic_data, user_id=user_id
+        )
 
         # 3. Orquestación de narrativa IA
         builder = self.prompt_builders.get(domain)
@@ -86,15 +110,31 @@ class OracleService:
         )
         narrative_text = ""
 
-        # Nivel 1: DeepSeek
+        max_tokens = settings.DEEPSEEK_MAX_TOKENS
+
+        # Nivel 1: proveedor primario (DeepSeek u Ollama configurado)
         if self.primary_ai and _PRIMARY_BREAKER.can_execute():
-            if self.cost_controller.check_request(estimated_tokens=500):
+            primary_controller = self.cost_controllers.get(
+                self._primary_provider, self.cost_controller
+            )
+            active_provider = getattr(self.cost_controller, "provider", None)
+            if (
+                self.cost_controller is not primary_controller
+                and active_provider in (None, self._primary_provider)
+            ):
+                primary_controller = self.cost_controller
+            estimated_tokens = primary_controller.estimate_tokens(prompt, max_tokens)
+            reservation_id = await asyncio.to_thread(
+                primary_controller.reserve, estimated_tokens
+            )
+            if reservation_id is not None:
                 try:
                     narrative_text = await self.primary_ai.generate(
                         prompt,
                         metadata={
-                            "cost_controller": self.cost_controller,
-                            "max_tokens": settings.DEEPSEEK_MAX_TOKENS,
+                            "cost_controller": primary_controller,
+                            "reservation_id": reservation_id,
+                            "max_tokens": max_tokens,
                         },
                     )
                     if narrative_text:
@@ -104,15 +144,45 @@ class OracleService:
                 except Exception as e:
                     _PRIMARY_BREAKER.record_failure()
                     logger.warning("Fallo Nivel 1: %s", e)
-
-        # Nivel 2: Ollama (Fallback opcional)
-        if not narrative_text and self.secondary_ai:
-            try:
-                narrative_text = await self.secondary_ai.generate(
-                    prompt, metadata={"max_tokens": settings.DEEPSEEK_MAX_TOKENS}
+                finally:
+                    await asyncio.to_thread(
+                        primary_controller.release, reservation_id
+                    )
+            else:
+                logger.warning(
+                    "Presupuesto diario agotado para %s; se omite el proveedor primario.",
+                    self._primary_provider,
                 )
-            except Exception as e:
-                logger.warning("Fallo Nivel 2: %s", e)
+
+        # Nivel 2: Ollama (Fallback opcional) también sujeto a presupuesto
+        if not narrative_text and self.secondary_ai:
+            secondary_controller = self.cost_controllers["ollama"]
+            estimated_tokens = secondary_controller.estimate_tokens(
+                prompt, max_tokens
+            )
+            reservation_id = await asyncio.to_thread(
+                secondary_controller.reserve, estimated_tokens
+            )
+            if reservation_id is not None:
+                try:
+                    narrative_text = await self.secondary_ai.generate(
+                        prompt,
+                        metadata={
+                            "cost_controller": secondary_controller,
+                            "reservation_id": reservation_id,
+                            "max_tokens": max_tokens,
+                        },
+                    )
+                except Exception as e:
+                    logger.warning("Fallo Nivel 2: %s", e)
+                finally:
+                    await asyncio.to_thread(
+                        secondary_controller.release, reservation_id
+                    )
+            else:
+                logger.warning(
+                    "Presupuesto diario agotado para Ollama; se omite el fallback."
+                )
 
         # Nivel 3: SQL Fallback
         if not narrative_text:
@@ -136,10 +206,11 @@ class OracleService:
             owner_id=user_id,
         )
 
-        # 5. Persistencia
+        # 5. Persistencia (I/O de base de datos fuera del event loop)
         if self.repository:
             try:
-                self.repository.save_reading(
+                await asyncio.to_thread(
+                    self.repository.save_reading,
                     user_id=user_id,
                     domain=domain.value,
                     query=query,

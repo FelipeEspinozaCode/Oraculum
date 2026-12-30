@@ -9,9 +9,18 @@ __pycache__/
 .env
 .flaskenv
 
-# Bases de Datos
+# Bases de Datos y sidecars SQLite (WAL/SHM/journal)
 *.db
 *.sqlite3
+*.db-wal
+*.db-shm
+*.db-journal
+*.sqlite3-wal
+*.sqlite3-shm
+*.sqlite3-journal
+*-wal
+*-shm
+*-journal
 
 # Caches de herramientas
 .pytest_cache/

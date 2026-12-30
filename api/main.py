@@ -16,15 +16,19 @@ if str(root_path) not in sys.path:
     sys.path.append(str(root_path))
 
 from ai.llm.observability.metrics import MetricsCollector
+from api.auth.security import get_token_subject
+from api.request_limits import RequestBodyLimitMiddleware
 from infrastructure.config import settings
 from infrastructure.db.database import Base, engine
 from infrastructure.db.models.metrics_model import MetricsModel  # noqa: F401
 from infrastructure.db.models.reading_model import ReadingModel  # noqa: F401
 from infrastructure.db.models.user_model import UserModel  # noqa: F401 (registra tabla)
-from infrastructure.logging import get_logger
+from infrastructure.logging import get_logger, install_access_log_redaction
 from oraculum import SYSTEM_NAME, SYSTEM_VERSION, UnsupportedOracleDomainError
 from services.observability.metrics_scheduler import MetricsScheduler
 from services.security.rate_limiter import RateLimiter
+
+install_access_log_redaction()
 
 logger = get_logger("MainApp")
 
@@ -74,8 +78,10 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
         ):
             return await call_next(request)
 
+        subject = get_token_subject(request.headers.get("authorization"))
         client_ip = request.client.host if request.client else "unknown"
-        if not self.limiter.check(client_ip):
+        rate_key = f"user:{subject}" if subject else f"ip:{client_ip}"
+        if not self.limiter.check(rate_key):
             return JSONResponse(
                 status_code=429,
                 content={
@@ -132,6 +138,9 @@ app = FastAPI(
 )
 
 # --- MIDDLEWARE (el último añadido es el más externo) ---
+app.add_middleware(
+    RequestBodyLimitMiddleware, max_bytes=settings.MAX_REQUEST_BODY_BYTES
+)
 app.add_middleware(RateLimitMiddleware)
 app.add_middleware(RequestMetricsMiddleware)
 app.add_middleware(SecurityHeadersMiddleware)

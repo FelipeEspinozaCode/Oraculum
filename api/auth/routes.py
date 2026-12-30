@@ -25,8 +25,18 @@ logger = get_logger("AuthAPI")
 def register(user: UserRegister, db: Session = Depends(get_db)):
     username = user.username.strip().lower()
 
+    admin_users = settings.ADMIN_USERS
+    if isinstance(admin_users, str):
+        admin_users = [admin_users]
+    admin_usernames = {
+        str(admin).strip().lower() for admin in admin_users if str(admin).strip()
+    }
+    if username in admin_usernames:
+        logger.warning("Intento de registro público para username reservado: %s", username)
+        raise HTTPException(status_code=409, detail="El usuario no está disponible")
+
     if db.query(UserModel).filter(UserModel.username == username).first():
-        raise HTTPException(status_code=409, detail="El usuario ya existe")
+        raise HTTPException(status_code=409, detail="El usuario no está disponible")
 
     hashed = hash_password(user.password)
     new_user = UserModel(
@@ -42,7 +52,7 @@ def register(user: UserRegister, db: Session = Depends(get_db)):
         return {"message": "Usuario registrado correctamente"}
     except IntegrityError:
         db.rollback()
-        raise HTTPException(status_code=409, detail="El usuario ya existe")
+        raise HTTPException(status_code=409, detail="El usuario no está disponible")
     except Exception:
         db.rollback()
         logger.exception("Error guardando usuario %s", username)
