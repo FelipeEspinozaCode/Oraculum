@@ -17,6 +17,7 @@ Reglas de la revisión:
 - [ ] La única variable pública del sitio es `NEXT_PUBLIC_API_BASE_URL`, con valor HTTPS de producción. No hay otras variables `NEXT_PUBLIC_*` con datos sensibles.
 - [ ] Ningún archivo `.env`, `.env.local`, credencial, token ni log forma parte del repositorio, del artefacto publicado o de los logs de build.
 - [ ] Las cabeceras de `netlify.toml` están presentes en producción: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy` y caché inmutable para `/_next/static/*`.
+- [ ] Las cabeceras no interfieren con el pago alojado: `X-Frame-Options` y `Referrer-Policy` no bloquean la navegación de nivel superior a `checkout_url` ni el retorno a `/pago/resultado`; `Permissions-Policy: payment=()` solo afecta a Payment Request API en este origen. Si se añade CSP, `connect-src` incluye el origen de la API y no se restringe la navegación ni el `form-action` hacia el dominio de la pasarela.
 - [ ] La política CSP se revisó para los scripts inline del export estático. Si queda pendiente, está documentada como riesgo aceptado con responsable y fecha.
 - [ ] Las rutas estáticas directas (`/`, `/lecturas/tarot/`, `/lecturas/runas/`, `/lecturas/carta-astral/`) responden correctamente y una ruta inexistente devuelve el `404`.
 - [ ] Los dominios de deploy preview no llaman a la API de producción salvo que estén autorizados explícitamente y el riesgo esté aceptado.
