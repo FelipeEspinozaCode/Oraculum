@@ -20,12 +20,15 @@ Incluido:
 - providers globales de TanStack Query y `MotionConfig reducedMotion="user"`;
 - registro de modos, tarjeta interactiva con animación de reposo/hover/pulsación y página de modo;
 - validación y normalización de `NEXT_PUBLIC_API_BASE_URL`;
+- `session.ts` como único módulo que usa `sessionStorage`, con caducidad y suscripción;
+- `oraculumClient` con `Authorization`, `X-Request-ID`, errores controlados (`413`, `429` con `Retry-After` en segundos/fecha HTTP o espera progresiva), sin logs de secretos;
+- manejo global de `401` fuera de `/login` y `/registro`: cancela queries, vacía la caché privada de TanStack Query y redirige una sola vez; `403` no cierra sesión;
+- vistas `/login`, `/registro` y `/cuenta` con TanStack Query conectadas a la API real;
 - tests, lint, typecheck, build y job de CI.
 
 Pendiente en siguientes entregas:
 
-- `oraculumClient`, sesión, login/registro y limpieza de estado ante `401`;
-- catálogo, saldo, `CheckoutModal`, `/checkout` y `/pago/resultado`;
+- catálogo, `CheckoutModal`, `/checkout` y `/pago/resultado` (pagos siguen fail-closed);
 - imagen/vídeo del hechicero, Canvas 2D de brasas y escenas completas de tarot, runas y carta astral;
 - integración de lecturas reales y datos de carta natal.
 
@@ -43,11 +46,14 @@ frontend/
 │   │   ├── layout/                  # Cabecera y pie
 │   │   └── scene/WizardBackdrop.tsx
 │   ├── features/
+│   │   ├── auth/                    # LoginForm, RegisterForm y AccountView
 │   │   └── readings/                # Registro de modos, tarjeta, sigilo y escena base
 │   ├── lib/
+│   │   ├── api/                     # oraculumClient y llamadas de auth/saldo
+│   │   ├── auth/                    # session.ts, useSession y handler de 401
 │   │   ├── config/env.ts            # Validación de NEXT_PUBLIC_API_BASE_URL
 │   │   ├── motion/                  # Duraciones, curvas y variantes compartidas
-│   │   └── query/client.ts          # Configuración de TanStack Query
+│   │   └── query/client.ts          # Configuración y limpieza de TanStack Query
 │   └── providers/AppProviders.tsx
 ├── netlify.toml
 ├── next.config.ts
@@ -65,7 +71,10 @@ Las funcionalidades futuras se organizan por dominio en `src/features/<dominio>/
 | `/lecturas/tarot/` | Ruta habilitada; módulo en preparación, sin lectura simulada. |
 | `/lecturas/runas/` | Próximamente; requiere motor real en FastAPI. |
 | `/lecturas/carta-astral/` | Próximamente; requiere posiciones astronómicas reales. |
-| `/checkout/`, `/login/`, `/registro/`, `/cuenta/`, `/pago/resultado/` | Planificadas; se añaden con auth y facturación. |
+| `/login/` | Acceso con `application/x-www-form-urlencoded`; el `401` es error local de formulario. |
+| `/registro/` | Alta de usuario y login posterior; errores de conflicto/validación explícitos. |
+| `/cuenta/` | Identidad y saldo reales vía TanStack Query; cierre de sesión con limpieza de caché. |
+| `/checkout/`, `/pago/resultado/` | Planificadas; los pagos siguen fail-closed hasta configurar pasarela. |
 
 Las rutas dinámicas se generan en build con `generateStaticParams` y `dynamicParams = false`. Un modo desconocido termina en el `404` estático.
 
@@ -112,7 +121,8 @@ Antes de desplegar o activar cobros, revisar la [puerta de frontend y pagos](../
 
 ## Límites de seguridad del cliente
 
-- El JWT vivirá en `sessionStorage`; ante `401` se limpiará el token, se cancelarán queries y se vaciará la caché privada. Las rutas de login/registro no dispararán ese cierre global.
+- El JWT vive en `sessionStorage` y solo `src/lib/auth/session.ts` lee o escribe ese almacenamiento.
+- Ante `401` en una petición protegida se limpia el token, se cancelan las queries en vuelo, se vacía la caché privada de TanStack Query y se redirige una sola vez a `/login?sesion=expirada`. Las rutas/endpoints de login y registro no disparan ese cierre global; un `403` nunca toca la sesión.
 - Nunca se registran tokens, cabeceras `Authorization`, cuerpos de lectura ni respuestas completas de error.
-- `oraculumClient` respetará `Retry-After` en `429` (segundos o fecha HTTP), mostrará `413` con claridad y no reintentará mutaciones automáticamente.
+- `oraculumClient` envía y expone `X-Request-ID`, respeta `Retry-After` en `429` (segundos o fecha HTTP) con espera progresiva si falta, muestra `413` con claridad sin truncar el cuerpo y no reintenta mutaciones automáticamente. Las queries no reintentan errores `4xx`.
 - Las respuestas de la API se tratan como datos; el contenido narrativo se renderiza como texto, nunca como HTML.

@@ -56,6 +56,7 @@ Variables principales:
 | `ENABLE_DOCS` | `true` | Activa/desactiva Swagger y Redoc |
 | `ORACULUM_AI_LOG_PATH` | `data/logs/ai_usage.log` | Ruta del log JSONL de IA |
 | `ORACULUM_DATABASE_URL` | `sqlite:///<raíz>/oraculum.db` | URL de base de datos |
+| `PAYMENTS_PROVIDER` | vacío | Pasarela de pago; vacío o desconocido mantenida fail-closed (`checkout` → `503`, `webhook` → `404`) |
 
 ## Base de datos y sabiduría local
 
@@ -63,9 +64,14 @@ Variables principales:
 # Crea tablas y carga 22 arcanos, 12 números y astros/signos (idempotente)
 python -m infrastructure.db.setup_db
 
-# Alternativa con migraciones
+# Migraciones (en producción aplicar siempre Alembic antes de arrancar)
 alembic upgrade head
 ```
+
+La revisión `0002_credits_and_payments` crea el libro de créditos, las reservas,
+las órdenes de pago y los eventos de webhook con restricciones únicas en base de
+datos para idempotencia. Mientras no se configure un adaptador real en
+`services/billing`, no se crean órdenes ni se acreditan créditos.
 
 ## Arrancar el servidor
 
@@ -124,6 +130,10 @@ El test de integración `tests/workflow/test_full_workflow.py` solo se ejecuta c
 | `/api/auth/register` | POST | JSON `{username, password}` | `201 {message}` |
 | `/api/auth/login` | POST | form `username/password` | `{access_token, token_type, expires_in}` |
 | `/api/auth/me` | GET | Bearer | `{username}` |
+| `/api/v1/credits/balance` | GET | Bearer | `{balance}` |
+| `/api/v1/credits/packs` | GET | — | catálogo de packs y precios |
+| `/api/v1/billing/checkout` | POST | Bearer JSON `{pack_id}` + `Idempotency-Key` | `503` sin pasarela; orden y `checkout_url` con adaptador |
+| `/api/v1/billing/webhook` | POST | Firma del proveedor | `404` sin pasarela; procesa eventos verificados una sola vez |
 | `/api/v1/tarot/analysis` | POST | Bearer JSON `{query, depth}` | interpretación |
 | `/api/v1/astrology/analysis` | POST | Bearer JSON `{birth_date, sign, focus, depth}` | interpretación |
 | `/api/v1/numerology/analysis` | POST | Bearer JSON `{full_name, birth_date, calculation_type, depth}` | interpretación |
@@ -135,6 +145,10 @@ El test de integración `tests/workflow/test_full_workflow.py` solo se ejecuta c
 - `depth`: `1` básico, `2` intermedio, `3` profundo. Valores fuera de rango → `422`.
 - Login es `application/x-www-form-urlencoded` (no JSON).
 - Rate limit excedido → `429` con cabecera `Retry-After`.
+- Errores JSON y respuestas exponen `X-Request-ID` para correlación.
+- El catálogo de créditos y precios vive en el backend: el frontend solo envía
+  `pack_id` y una clave de idempotencia. Los créditos solo se acreditan por un
+  webhook verificado o una herramienta administrativa auditada.
 
 ## Seguridad
 

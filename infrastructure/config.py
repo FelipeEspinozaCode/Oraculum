@@ -148,6 +148,10 @@ class Settings:
         user.lower() for user in _env_list("ORACULUM_ADMIN_USERS", [])
     ]
 
+    # --- PAGOS (fail-closed) ---
+    # Vacío o desconocido: checkout 503 y webhook 404, sin acreditar créditos.
+    PAYMENTS_PROVIDER: str = (os.getenv("PAYMENTS_PROVIDER") or "").strip().lower()
+
     # --- OBSERVABILIDAD ---
     METRICS_RETENTION_DAYS: int = int(os.getenv("METRICS_RETENTION_DAYS", "7"))
 

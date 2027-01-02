@@ -7,6 +7,7 @@ from infrastructure.db.database import Base, engine
 
 # Importar los modelos para registrar todas las tablas en Base.metadata.
 from infrastructure.db.models import (  # noqa: F401
+    billing_model,
     knowledge_model,
     metrics_model,
     reading_model,

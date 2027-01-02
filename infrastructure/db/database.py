@@ -10,15 +10,18 @@ BASE_DIR = Path(__file__).resolve().parent.parent.parent
 DB_PATH = os.path.join(BASE_DIR, "oraculum.db")
 
 SQLALCHEMY_DATABASE_URL = os.getenv("ORACULUM_DATABASE_URL") or f"sqlite:///{DB_PATH}"
+IS_SQLITE = SQLALCHEMY_DATABASE_URL.startswith("sqlite")
 
 engine = create_engine(
     SQLALCHEMY_DATABASE_URL,
-    connect_args={"check_same_thread": False, "timeout": 30},
+    **({"connect_args": {"check_same_thread": False, "timeout": 30}} if IS_SQLITE else {}),
 )
 
 
 @event.listens_for(engine, "connect")
 def _set_sqlite_pragma(dbapi_connection, connection_record):
+    if not IS_SQLITE:
+        return
     cursor = dbapi_connection.cursor()
     try:
         cursor.execute("PRAGMA journal_mode=WAL")

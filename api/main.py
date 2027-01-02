@@ -20,6 +20,13 @@ from api.auth.security import get_token_subject
 from api.request_limits import RequestBodyLimitMiddleware
 from infrastructure.config import settings
 from infrastructure.db.database import Base, engine
+from infrastructure.db.models.billing_model import (  # noqa: F401
+    CreditLedgerEntryModel,
+    CreditReservationModel,
+    CreditWalletModel,
+    PaymentOrderModel,
+    WebhookEventModel,
+)
 from infrastructure.db.models.metrics_model import MetricsModel  # noqa: F401
 from infrastructure.db.models.reading_model import ReadingModel  # noqa: F401
 from infrastructure.db.models.user_model import UserModel  # noqa: F401 (registra tabla)
@@ -156,6 +163,7 @@ app.add_middleware(
 
 # Registro de Rutas
 from api.auth.routes import router as auth_router
+from api.billing.routes import router as billing_router
 from api.history.routes import router as history_router
 from api.internal.metrics_router import router as metrics_router
 from api.v1.endpoints.astrology import router as astrology_router
@@ -163,6 +171,7 @@ from api.v1.endpoints.numerology import router as numerology_router
 from api.v1.endpoints.tarot import router as tarot_router
 
 app.include_router(auth_router, prefix="/api/auth", tags=["Seguridad"])
+app.include_router(billing_router, prefix="/api/v1", tags=["Créditos y pagos"])
 app.include_router(tarot_router, prefix="/api/v1/tarot", tags=["Tarot"])
 app.include_router(astrology_router, prefix="/api/v1/astrology", tags=["Astrología"])
 app.include_router(numerology_router, prefix="/api/v1/numerology", tags=["Numerología"])
