@@ -1,0 +1,26 @@
+# Sitio estático de Oraculum. El backend FastAPI se despliega por separado.
+# El contexto del repositorio es la raíz; Netlify construye solo frontend/.
+[build]
+  base = "frontend"
+  command = "npm run build"
+  publish = "out"
+
+[build.environment]
+  NODE_VERSION = "24"
+  # El export estático no usa el runtime SSR de Next.js en Netlify.
+  NETLIFY_NEXT_PLUGIN_SKIP = "true"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), payment=()"
+    X-DNS-Prefetch-Control = "off"
+
+# Los assets con hash de Next.js son inmutables; el HTML conserva la caché por defecto de Netlify.
+[[headers]]
+  for = "/_next/static/*"
+  [headers.values]
+    Cache-Control = "public, max-age=31536000, immutable"

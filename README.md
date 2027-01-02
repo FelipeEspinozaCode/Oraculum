@@ -93,6 +93,19 @@ docker build -t oraculum .
 docker run --rm -p 8000:8000 --env-file .env oraculum
 ```
 
+## Frontend (Netlify)
+
+El frontend vive en `frontend/` como sitio estático de Next.js (`output: "export"` → `out/`) y consume esta API. No contiene lógica de pagos, créditos ni lecturas: checkout, webhooks y saldo permanecen en FastAPI. El backend debe desplegarse por separado con HTTPS y base de datos persistente.
+
+```bash
+cd frontend
+npm ci
+npm run check
+```
+
+- Arquitectura y comandos: [`frontend/README.md`](frontend/README.md).
+- Puerta obligatoria antes de desplegar o activar cobros: [`docs/security/FRONTEND-PAYMENTS-GATE.md`](docs/security/FRONTEND-PAYMENTS-GATE.md) y [`docs/security/OWNER-VERIFICATION-CHECKLIST.md`](docs/security/OWNER-VERIFICATION-CHECKLIST.md).
+
 ## Tests y lint
 
 ```bash

@@ -1,0 +1,300 @@
+@import "tailwindcss";
+
+@theme inline {
+  --color-ink: #09080c;
+  --color-ash: #1c1824;
+  --color-bronze: #b08d57;
+  --color-parchment: #f1e9dc;
+  --color-mist: #aaa2b8;
+  --color-arcane-amber: #f59e0b;
+  --color-rune-cyan: #38bdf8;
+  --color-cosmic-violet: #a855f7;
+  --font-display: var(--font-cinzel);
+  --font-body: var(--font-manrope);
+}
+
+:root {
+  color-scheme: dark;
+  --mode-accent: var(--color-bronze);
+  --page-gutter: 1.5rem;
+}
+
+[data-mode="tarot"] {
+  --mode-accent: var(--color-arcane-amber);
+}
+
+[data-mode="runas"] {
+  --mode-accent: var(--color-rune-cyan);
+}
+
+[data-mode="carta-astral"] {
+  --mode-accent: var(--color-cosmic-violet);
+}
+
+html {
+  scroll-behavior: smooth;
+  background: var(--color-ink);
+}
+
+body {
+  min-height: 100dvh;
+  background: var(--color-ink);
+  text-rendering: optimizeLegibility;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--color-bronze) 35%, transparent);
+  color: var(--color-parchment);
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-bronze);
+  outline-offset: 4px;
+}
+
+/* ---------- Escenario base (CSS). La imagen del hechicero y las brasas en Canvas llegan después. ---------- */
+
+.wizard-backdrop {
+  background:
+    radial-gradient(120% 80% at 50% -10%, rgb(44 31 57 / 0.85) 0%, transparent 58%),
+    radial-gradient(90% 70% at 85% 20%, rgb(34 27 64 / 0.45) 0%, transparent 60%),
+    linear-gradient(180deg, #0c0a12 0%, #09080c 55%, #060509 100%);
+}
+
+.wizard-backdrop__aurora {
+  position: absolute;
+  inset: -25%;
+  background:
+    radial-gradient(35% 30% at 30% 35%, rgb(176 141 87 / 0.22) 0%, transparent 70%),
+    radial-gradient(30% 35% at 72% 42%, rgb(88 63 140 / 0.28) 0%, transparent 70%);
+  filter: blur(70px);
+  animation: aurora-drift 32s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.wizard-backdrop__fog {
+  position: absolute;
+  inset: -15% -30%;
+  background:
+    radial-gradient(45% 22% at 30% 72%, rgb(148 132 173 / 0.12) 0%, transparent 70%),
+    radial-gradient(40% 18% at 72% 80%, rgb(120 110 150 / 0.1) 0%, transparent 70%);
+  filter: blur(28px);
+  animation: fog-drift 42s ease-in-out infinite alternate;
+  will-change: transform;
+}
+
+.wizard-backdrop__vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 45%, transparent 30%, rgb(3 2 6 / 0.55) 72%, rgb(3 2 6 / 0.92) 100%);
+}
+
+.wizard-backdrop__stars {
+  position: absolute;
+  inset: 0;
+  opacity: 0.5;
+  background-image:
+    radial-gradient(circle at 12% 22%, rgb(241 233 220 / 0.55) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 78% 14%, rgb(241 233 220 / 0.4) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 64% 68%, rgb(241 233 220 / 0.35) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 24% 78%, rgb(241 233 220 / 0.3) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 90% 54%, rgb(241 233 220 / 0.4) 0 1px, transparent 1.6px),
+    radial-gradient(circle at 43% 9%, rgb(241 233 220 / 0.35) 0 1px, transparent 1.6px);
+  mask-image: linear-gradient(180deg, black 0%, transparent 85%);
+}
+
+@keyframes aurora-drift {
+  from {
+    transform: translate3d(-3%, -2%, 0) scale(1);
+  }
+  to {
+    transform: translate3d(3%, 2%, 0) scale(1.06);
+  }
+}
+
+@keyframes fog-drift {
+  from {
+    transform: translate3d(-4%, 1%, 0);
+  }
+  to {
+    transform: translate3d(4%, -1%, 0);
+  }
+}
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise-in {
+  animation: rise-in 0.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-rise-in--1 {
+  animation-delay: 0.08s;
+}
+
+.animate-rise-in--2 {
+  animation-delay: 0.18s;
+}
+
+.animate-rise-in--3 {
+  animation-delay: 0.3s;
+}
+
+/* ---------- Superficies ---------- */
+
+.panel {
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background: linear-gradient(160deg, rgb(28 24 36 / 0.82) 0%, rgb(12 10 18 / 0.78) 100%);
+  box-shadow: 0 24px 70px -40px rgb(0 0 0 / 0.9);
+  backdrop-filter: blur(14px);
+}
+
+.mode-surface {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  background: linear-gradient(165deg, rgb(28 24 36 / 0.86) 0%, rgb(11 9 16 / 0.9) 100%);
+  box-shadow: 0 28px 70px -45px rgb(0 0 0 / 0.95);
+}
+
+.mode-surface::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  opacity: 0;
+  background:
+    radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--mode-accent) 22%, transparent) 0%, transparent 65%),
+    linear-gradient(180deg, transparent 40%, color-mix(in srgb, var(--mode-accent) 7%, transparent) 100%);
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mode-surface::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--mode-accent) 45%, transparent);
+  opacity: 0;
+  transition: opacity 0.4s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.mode-surface[data-interactive="true"]:hover::before,
+.mode-surface[data-interactive="true"]:hover::after,
+.mode-surface[data-interactive="true"]:focus-visible::before,
+.mode-surface[data-interactive="true"]:focus-visible::after {
+  opacity: 1;
+}
+
+.mode-surface[data-interactive="false"] {
+  opacity: 0.72;
+}
+
+.mode-sigil {
+  color: var(--mode-accent);
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--mode-accent) 45%, transparent));
+}
+
+.mode-accent-text {
+  color: var(--mode-accent);
+}
+
+.button-primary {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.6rem;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--color-bronze) 65%, transparent);
+  background: linear-gradient(180deg, rgb(214 178 120 / 0.95) 0%, rgb(166 128 76 / 0.95) 100%);
+  padding: 0.9rem 1.7rem;
+  color: #140f0a;
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-transform: uppercase;
+  box-shadow: 0 14px 40px -18px rgb(176 141 87 / 0.8);
+  transition:
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 0.25s cubic-bezier(0.16, 1, 0.3, 1),
+    filter 0.25s ease;
+}
+
+.button-primary:hover {
+  transform: translateY(-2px);
+  filter: brightness(1.06);
+  box-shadow: 0 20px 48px -16px rgb(176 141 87 / 0.85);
+}
+
+.button-primary:active {
+  transform: translateY(0) scale(0.98);
+}
+
+.button-ghost {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5rem;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  padding: 0.8rem 1.35rem;
+  color: rgb(241 233 220 / 0.8);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  transition:
+    border-color 0.25s ease,
+    color 0.25s ease,
+    background-color 0.25s ease,
+    transform 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.button-ghost:hover {
+  border-color: color-mix(in srgb, var(--color-bronze) 55%, transparent);
+  background: rgb(176 141 87 / 0.08);
+  color: var(--color-parchment);
+  transform: translateY(-1px);
+}
+
+.button-ghost:active {
+  transform: translateY(0) scale(0.98);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .wizard-backdrop__aurora,
+  .wizard-backdrop__fog,
+  .animate-rise-in {
+    animation: none !important;
+  }
+
+  .button-primary:hover,
+  .button-ghost:hover,
+  .button-primary:active,
+  .button-ghost:active {
+    transform: none;
+  }
+}
